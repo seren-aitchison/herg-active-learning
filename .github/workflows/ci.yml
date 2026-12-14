@@ -1,0 +1,28 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  reproduce-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Fast reproduction (subset) from the committed dataset
+        env:
+          AL_N_SEEDS: "3"
+          AL_MAX_LABELS: "800"
+        run: |
+          python scripts/run_all.py
+      - name: Claim tests (run against the committed full-run results)
+        run: |
+          git checkout -- results/learning_curves.csv
+          pytest -q
